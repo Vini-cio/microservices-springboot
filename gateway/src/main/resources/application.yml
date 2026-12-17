@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # sin esta lista el gateway no añade las cabeceras X-Forwarded-*; se confía solo en redes locales
+          trusted-proxies: 127\.0\.0\.1|0:0:0:0:0:0:0:1|10\..*|172\.(1[6-9]|2[0-9]|3[01])\..*|192\.168\..*
+          routes:
+            - id: catalogo
+              uri: lb://catalogo-service
+              predicates:
+                - Path=/productos,/productos/**
+            - id: pedidos
+              uri: lb://pedidos-service
+              predicates:
+                - Path=/pedidos,/pedidos/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

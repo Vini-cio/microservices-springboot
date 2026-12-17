@@ -1,0 +1,75 @@
+# Levanta la tienda completa: docker compose up --build
+# API en http://localhost:8080 y panel de Eureka en http://localhost:8761
+
+x-servicio: &servicio
+  restart: on-failure
+  depends_on:
+    discovery:
+      condition: service_started
+    postgres:
+      condition: service_healthy
+
+x-entorno: &entorno
+  EUREKA_URL: http://discovery:8761/eureka
+  SPRING_DATASOURCE_USERNAME: tienda
+  SPRING_DATASOURCE_PASSWORD: tienda
+  # con una base compartida entre instancias no se puede borrar el esquema al arrancar
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tienda
+      POSTGRES_PASSWORD: tienda
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tienda -d pedidos"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  discovery:
+    build:
+      context: .
+      args:
+        MODULO: discovery-server
+    ports:
+      - "8761:8761"
+
+  catalogo:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        MODULO: catalogo-service
+    environment:
+      <<: *entorno
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/catalogo
+    # dos instancias con la misma base de datos: el gateway reparte las peticiones entre ambas
+    deploy:
+      replicas: 2
+
+  pedidos:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        MODULO: pedidos-service
+    environment:
+      <<: *entorno
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pedidos
+
+  gateway:
+    restart: on-failure
+    depends_on:
+      - discovery
+    build:
+      context: .
+      args:
+        MODULO: gateway
+    environment:
+      EUREKA_URL: http://discovery:8761/eureka
+    ports:
+      - "8080:8080"

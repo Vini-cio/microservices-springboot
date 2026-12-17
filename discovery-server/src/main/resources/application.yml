@@ -1,0 +1,22 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  client:
+    # el propio servidor no se registra ni descarga el registro
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # en local los servicios arrancan y paran a menudo: no conviene el modo de autoprotección
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

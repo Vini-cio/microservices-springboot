@@ -1,0 +1,33 @@
+server:
+  port: ${PORT:8081}
+  # respeta las cabeceras X-Forwarded-* del gateway (por ejemplo, en la cabecera Location)
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: catalogo-service
+  datasource:
+    url: jdbc:h2:mem:catalogo;DB_CLOSE_DELAY=-1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  mvc:
+    problemdetails:
+      enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    # identificador único para poder levantar varias instancias a la vez
+    instance-id: ${spring.application.name}:${HOSTNAME:local}:${server.port}
+    lease-renewal-interval-in-seconds: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
