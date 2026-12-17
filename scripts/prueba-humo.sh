@@ -31,8 +31,14 @@ esperar() { # ruta: espera a que el gateway la enrute (los servicios tardan en r
 esperar /productos
 esperar /pedidos
 
-[ "$(estado POST /pedidos '{"lineas":[{"productoId":1,"cantidad":2},{"productoId":2,"cantidad":1}]}')" = 201 ] \
-	|| falla "crear pedido: $(cat "$RESPUESTA")"
+# El servicio de pedidos puede tardar unos segundos más en ver al catálogo en Eureka. Mientras
+# tanto responde 503, que garantiza que no se reservó nada, así que se puede reintentar sin riesgo.
+inicio=$SECONDS
+while [ "$(estado POST /pedidos '{"lineas":[{"productoId":1,"cantidad":2},{"productoId":2,"cantidad":1}]}')" = 503 ]; do
+	[ $((SECONDS - inicio)) -lt $ESPERA_MAX ] || falla "pedidos no llegó a ver el catálogo: $(cat "$RESPUESTA")"
+	sleep 3
+done
+grep -q '"id"' "$RESPUESTA" || falla "crear pedido: $(cat "$RESPUESTA")"
 grep -q '"total":199.30' "$RESPUESTA" || falla "total inesperado: $(cat "$RESPUESTA")"
 echo "ok  pedido creado con total 199.30"
 

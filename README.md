@@ -37,6 +37,26 @@ flowchart LR
 
 Cada servicio es dueño de su base de datos: el de pedidos nunca lee la del catálogo, le pregunta por HTTP.
 
+## En funcionamiento
+
+Capturas del sistema funcionando: los comandos y las respuestas son reales.
+
+**Servicios registrados en Eureka**, con dos instancias del catálogo:
+
+![Panel de Eureka con los servicios registrados](docs/eureka.png)
+
+**Reparto de carga:** el gateway alterna las peticiones entre las dos instancias.
+
+![Peticiones atendidas alternativamente por las instancias 8081 y 8083](docs/balanceo.png)
+
+**Pedidos:** un pedido correcto, otro rechazado porque la webcam no tiene stock, y el teclado de ese segundo pedido devuelto al catálogo (el stock queda en 23 = 25 − 2 del primer pedido).
+
+![Pedido creado, pedido rechazado con 409 y stock restaurado](docs/pedidos.png)
+
+**Circuit breaker:** con el catálogo caído, los pedidos responden `503` en milisegundos. Tras cuatro fallos el circuito se abre y deja de intentar la llamada. Cuando el catálogo vuelve, el circuito pasa por `HALF_OPEN` (llamadas de prueba) y se cierra.
+
+![El circuito se abre con el catálogo caído y se cierra al recuperarse](docs/circuito.png)
+
 ## Arrancarlo
 
 ### Con Docker (recomendado)
@@ -74,29 +94,7 @@ curl -X POST localhost:8080/pedidos -H 'Content-Type: application/json' \
   -d '{"lineas": [{"productoId": 1, "cantidad": 2}, {"productoId": 2, "cantidad": 1}]}'
 ```
 
-```json
-{
-  "id": 1,
-  "fecha": "2026-12-17T18:58:09.476Z",
-  "total": 199.30,
-  "lineas": [
-    { "productoId": 1, "nombre": "Teclado mecánico", "precioUnitario": 79.90, "cantidad": 2, "subtotal": 159.80 },
-    { "productoId": 2, "nombre": "Ratón inalámbrico", "precioUnitario": 39.50, "cantidad": 1, "subtotal": 39.50 }
-  ]
-}
-```
-
-Si un producto no tiene stock suficiente, el pedido se rechaza con `409` y el stock de las demás líneas se devuelve:
-
-```json
-{
-  "type": "about:blank",
-  "title": "Stock insuficiente",
-  "status": 409,
-  "detail": "Stock insuficiente para \"Webcam Full HD\": quedan 3 y se pidieron 50",
-  "productoId": 5
-}
-```
+Si un producto no tiene stock suficiente, el pedido se rechaza con `409` y el stock de las demás líneas se devuelve (ver la captura de pedidos más arriba).
 
 Para ver el circuit breaker en acción, para el catálogo (`docker compose stop catalogo`) y lanza varios pedidos: responden `503 Catálogo no disponible` y, tras cuatro fallos, el circuito se abre y ni siquiera se intenta la llamada. Al volver a arrancarlo (`docker compose start catalogo`), los pedidos vuelven a funcionar en unos segundos.
 

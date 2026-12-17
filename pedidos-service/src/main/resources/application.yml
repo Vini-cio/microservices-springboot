@@ -15,6 +15,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  cloud:
+    loadbalancer:
+      cache:
+        # por defecto la lista de instancias se cachea 35 s: así se ven antes las que arrancan o vuelven
+        ttl: 5s
 
 eureka:
   client:
