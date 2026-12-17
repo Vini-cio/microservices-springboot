@@ -1,0 +1,32 @@
+### Peticiones de ejemplo (REST Client de VS Code o cliente HTTP de IntelliJ)
+@api = http://localhost:8080
+
+### Catálogo completo
+GET {{api}}/productos
+
+### Buscar por nombre
+GET {{api}}/productos?nombre=teclado
+
+### Crear un producto
+POST {{api}}/productos
+Content-Type: application/json
+
+{"nombre": "Hub USB-C", "descripcion": "7 puertos", "precio": 34.90, "stock": 12}
+
+### Hacer un pedido
+POST {{api}}/pedidos
+Content-Type: application/json
+
+{"lineas": [{"productoId": 1, "cantidad": 2}, {"productoId": 2, "cantidad": 1}]}
+
+### Pedido sin stock suficiente (409): el teclado reservado se devuelve al catálogo
+POST {{api}}/pedidos
+Content-Type: application/json
+
+{"lineas": [{"productoId": 1, "cantidad": 1}, {"productoId": 5, "cantidad": 50}]}
+
+### Pedidos realizados
+GET {{api}}/pedidos
+
+### Estado del circuit breaker del servicio de pedidos (directo, sin gateway)
+GET http://localhost:8082/actuator/circuitbreakers
